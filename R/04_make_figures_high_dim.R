@@ -1,96 +1,148 @@
-# -----------------------------------------
+# ---------------------------------------------------------
 # Objective-Driven Ensembles
-# Script 04: Generate Figures and Tables
-# -----------------------------------------
+# Script 04: Generate High-Dimensional Figures & Tables
+# ---------------------------------------------------------
 
 source("R/00_setup.R")
 
-# Install knitr if needed for LaTeX table generation
-install_if_missing("knitr")
+library(ggplot2)
+library(dplyr)
+library(ggrepel)
 library(knitr)
+library(kableExtra)
 
-# Define a consistent, professional color palette
-cb_palette <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#999999")
+# Define consistent, professional color palette
+color_mss  <- "#0072B2"  # Deep Blue (Objective-Driven)
+color_bss  <- "#D55E00"  # Vermillion (Sparse)
+color_bb   <- "#009E73"  # Green (Black-Box)
 
-# -------------------------------------------------------------------------
-# Figure 1: Low-Dimensional Spurious Trap (MSPE vs r)
-# -------------------------------------------------------------------------
-if(file.exists("results/low_dim_mspe.rds")) {
-  df_mspe <- readRDS("results/low_dim_mspe.rds")
-  
-  # Average over Monte Carlo replications
-  df_mspe_summary <- df_mspe %>%
-    pivot_longer(cols = c("Exact_BSS", "Exact_MSS_G2", "Exact_MSS_G3", "Elastic_Net"),
-                 names_to = "Method", values_to = "MSPE") %>%
-    group_by(r, Method) %>%
-    summarize(Mean_MSPE = mean(MSPE), .groups = 'drop') %>%
-    mutate(Method = recode(Method,
-                           Exact_BSS = "Exact BSS",
-                           Exact_MSS_G2 = "Exact MSS (G=2)",
-                           Exact_MSS_G3 = "Exact MSS (G=3)",
-                           Elastic_Net = "Elastic Net"))
-  
-  fig1 <- ggplot(df_mspe_summary, aes(x = as.numeric(r), y = Mean_MSPE, color = Method, linetype = Method)) +
-    geom_line(linewidth = 1.2) +
-    geom_point(size = 3) +
-    scale_color_manual(values = c("Elastic Net" = cb_palette[1], "Exact BSS" = cb_palette[2], 
-                                  "Exact MSS (G=2)" = cb_palette[3], "Exact MSS (G=3)" = cb_palette[4])) +
-    labs(x = "Empirical Spurious Correlation (r)",
-         y = "Expected Prediction Error (Test MSPE)",
-         title = "Robustness to Spurious Sample Correlations") +
-    theme_bw(base_size = 14) +
-    theme(legend.position = "bottom", legend.title = element_blank())
-  
-  ggsave("figures/figure_1_mspe.pdf", plot = fig1, width = 8, height = 5)
-  message("Figure 1 generated and saved.")
-} else {
-  warning("File 'results/low_dim_mspe.rds' not found. Run Script 01 first.")
+# Custom clean theme for publication
+theme_pub <- function() {
+  theme_bw(base_size = 14) +
+    theme(
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(color = "grey85", linetype = "dashed"), # Faint dashed grid
+      panel.border = element_rect(color = "black", linewidth = 1), # Thicker outer frame
+      axis.title = element_text(face = "bold"), # Bold axis titles
+      axis.text = element_text(color = "black"), # True black axis numbers
+      legend.position = "bottom",
+      legend.title = element_blank(),
+      legend.background = element_rect(fill = "transparent"),
+      legend.text = element_text(size = 13),
+      legend.key.width = unit(1.5, "cm")
+    )
 }
 
-# -------------------------------------------------------------------------
-# Table 1: Bias-Variance-Covariance Decomposition
-# -------------------------------------------------------------------------
-if(file.exists("results/bias_var_cov.rds")) {
-  df_bvc <- readRDS("results/bias_var_cov.rds")
-  
-  # Format numeric columns
-  df_bvc[, -1] <- round(df_bvc[, -1], 3)
-  
-  # Generate LaTeX table code
-  tex_table <- kable(df_bvc, format = "latex", booktabs = TRUE,
-                     caption = "Bias-Variance-Covariance decomposition at $r = 0.5$.",
-                     label = "tab:bias_var",
-                     col.names = c("Method", "Bias$^2$", "Indiv. Var", "Pairwise Cov", "Ensemble Var", "MSPE"))
-  
-  writeLines(tex_table, "figures/table_1_bvc.tex")
-  message("Table 1 LaTeX code generated and saved.")
+# _____________
+# 1. Load Data
+# _____________
+
+# Assuming you saved your results from Script 03
+if(file.exists("results/high_dim_sim.rds")) {
+  df_raw <- readRDS("results/high_dim_sim.rds")
 } else {
-  warning("File 'results/bias_var_cov.rds' not found. Run Script 02 first.")
+  stop("File 'results/high_dim_sim.rds' not found. Run Script 03 first.")
 }
 
-# -------------------------------------------------------------------------
-# Figure 2: High-Dimensional Pareto Frontier (Accuracy vs Interpretability)
-# -------------------------------------------------------------------------
-if(file.exists("results/high_dim_pareto.rds")) {
-  df_pareto <- readRDS("results/high_dim_pareto.rds")
-  
-  fig2 <- ggplot(df_pareto, aes(x = Mean_Active, y = Mean_MSPE, color = Category, shape = Category)) +
-    geom_point(size = 5, alpha = 0.8) +
-    geom_text(aes(label = Method), vjust = -1, hjust = 0.5, size = 4, show.legend = FALSE) +
-    scale_color_manual(values = c("Sparse" = cb_palette[6], 
-                                  "Objective-Driven" = cb_palette[3], 
-                                  "Black-Box" = cb_palette[5])) +
-    scale_x_log10() + # Log scale often helps spread out 5 vs 1000 features
-    labs(x = "Total Active Features (log scale)",
-         y = "Expected Prediction Error (Test MSPE)",
-         title = "The Pareto Frontier: Accuracy vs. Interpretability") +
-    theme_bw(base_size = 14) +
-    theme(legend.position = "bottom", legend.title = element_blank())
-  
-  ggsave("figures/figure_2_pareto.pdf", plot = fig2, width = 9, height = 6)
-  message("Figure 2 generated and saved.")
-} else {
-  warning("File 'results/high_dim_pareto.rds' not found. Run Script 03 first.")
-}
+# Filter out the "Avg Submodel" rows for the main Figure and Table
+df_main <- df_raw |>
+  filter(!grepl("Avg Submodel", Method)) |>
+  # Reorder factor levels for logical table grouping
+  mutate(Category = factor(Category, levels = c("Sparse", "Objective-Driven", "Black-Box")))
 
-message("All available figures and tables generated successfully.")
+# _________________________________________________
+# 2. Figure 2: Pareto Frontier (F1 vs MSPE)
+# _________________________________________________
+
+cat("Generating High-Dimensional Pareto Scatter Plot...\n")
+
+fig2 <- ggplot(df_main, aes(x = Mean_F1_Score, y = Mean_Scaled_MSPE, 
+                            color = Category, shape = Category)) +
+  # Add points (slightly larger with thicker strokes)
+  geom_point(size = 4.5, stroke = 1.2) +
+  
+  # Add labels: Dark grey text, bold, with faint leader lines connecting to points
+  geom_text_repel(aes(label = Method), 
+                  color = "grey15",          # Professional dark text instead of colored
+                  size = 4.5, 
+                  fontface = "bold", 
+                  point.padding = 0.6,       # Distance from point
+                  box.padding = 0.6,         # Distance between labels
+                  segment.color = "grey60",  # Faint leader lines
+                  segment.size = 0.4,
+                  min.segment.length = 0,    # Always draw the line if it moves
+                  show.legend = FALSE,
+                  seed = 42) +               # Fixed seed so labels don't jump around between runs
+  
+  # Aesthetics
+  scale_color_manual(values = c("Sparse" = color_bss, 
+                                "Objective-Driven" = color_mss, 
+                                "Black-Box" = color_bb)) +
+  scale_shape_manual(values = c("Sparse" = 16, 
+                                "Objective-Driven" = 15, 
+                                "Black-Box" = 17)) +
+  
+  # Add breathing room to the edges so labels don't get cut off
+  scale_x_continuous(expand = expansion(mult = 0.15)) +
+  scale_y_continuous(expand = expansion(mult = 0.10)) +
+  
+  # Note: Lower Y is better, Higher X is better. Bottom-Right is the optimal quadrant.
+  labs(x = "F1 Score (Support Recovery)",
+       y = expression(paste("Scaled Expected Prediction Error (EPE / ", sigma^2, ")"))) +
+  theme_pub()
+
+# Save as standalone PDF
+ggsave("figures/Figure_2_HighDim_Pareto.pdf", plot = fig2, width = 8, height = 6)
+cat("Saved to 'figures/Figure_2_HighDim_Pareto.pdf'\n")
+
+# _____________________________________
+# 3. Table 2: High-Dimensional Results
+# _____________________________________
+
+cat("\nGenerating High-Dimensional LaTeX Table...\n")
+
+# Format numeric columns to 3 decimal places (except Active Feats which gets 1)
+df_table <- df_main |>
+  arrange(Category, Mean_Scaled_MSPE) |>
+  dplyr::select(Category, Method, Mean_Scaled_MSPE, Mean_F1_Score, 
+                Mean_Active_Feats, Mean_Recall, Mean_Precision) |>
+  mutate(
+    Mean_Scaled_MSPE = sprintf("%.3f", Mean_Scaled_MSPE),
+    Mean_F1_Score = sprintf("%.3f", Mean_F1_Score),
+    Mean_Active_Feats = sprintf("%.1f", Mean_Active_Feats),
+    Mean_Recall = sprintf("%.3f", Mean_Recall),
+    Mean_Precision = sprintf("%.3f", Mean_Precision)
+  )
+
+# Generate basic LaTeX code
+tex_table <- kable(df_table[, -1], format = "latex", booktabs = TRUE, align = c("l", "c", "c", "c", "c", "c"),
+                   caption = "High-dimensional simulation results averaged over 50 replications ($n=50, p=500$). Objective-driven ensembles achieve prediction risk on par with massive black-boxes while dominating support recovery (F1 Score).",
+                   label = "tab:high_dim_results",
+                   col.names = c("Method", "Scaled MSPE", "F1 Score", "Active Feats", "Recall", "Precision")) |>
+  pack_rows("Single Sparse Models", 1, 3) |>
+  pack_rows("Objective-Driven Ensembles", 4, 5) |>
+  pack_rows("Black-Box Ensembles", 6, 10)
+
+writeLines(tex_table, "figures/Table_2_HighDim.tex")
+cat("Table successfully saved to 'figures/Table_2_HighDim.tex'\n")
+
+# __________________________________________
+# 4. Print Submodel Insights for Paper Text
+# __________________________________________
+
+cat("\n======================================================\n")
+cat("--- INSIGHTS FOR SECTION 6.4 (SUBMODELS) ---\n")
+
+df_sub <- df_raw |> filter(grepl("Fast", Method) | grepl("SplitReg", Method) | Method == "Elastic Net")
+
+fast_mss <- df_raw |> filter(Method == "Fast MSS Avg Submodel")
+fast_bss <- df_raw |> filter(Method == "Fast BSS")
+split_avg <- df_raw |> filter(Method == "SplitReg Avg Submodel")
+enet <- df_raw |> filter(Method == "Elastic Net")
+
+cat(sprintf("Fast MSS Avg Submodel -> Precision: %.3f, Recall: %.3f\n", fast_mss$Mean_Precision, fast_mss$Mean_Recall))
+cat(sprintf("Fast BSS Single Model -> Precision: %.3f, Recall: %.3f\n", fast_bss$Mean_Precision, fast_bss$Mean_Recall))
+cat("\n")
+cat(sprintf("SplitReg Avg Submodel -> MSPE: %.3f\n", split_avg$Mean_Scaled_MSPE))
+cat(sprintf("Elastic Net           -> MSPE: %.3f\n", enet$Mean_Scaled_MSPE))
+cat("======================================================\n")
