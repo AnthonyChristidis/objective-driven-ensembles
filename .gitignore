@@ -1,0 +1,17 @@
+# History and working directories
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# Mac OS folder attributes
+.DS_Store
+
+# Sandbox folder
+sandbox/
+
+# R package files
+*.Rcheck/
+
+# Outputs (Ignore large simulation data files, keep scripts)
+# results/
