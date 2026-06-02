@@ -30,8 +30,6 @@ objective-driven-ensembles/
 └── README.md
 ```
 
-*(Note: The `sandbox/` directory used for local development testing is intentionally excluded from the reproducible workflow via `.gitignore`.)*
-
 ---
 
 ## Step-by-Step Reproduction Guide
