@@ -1,0 +1,27 @@
+\begin{table}
+
+\caption{\label{tab:tab:high_dim_results}High-dimensional simulation results averaged over 50 replications ($n=50, p=500$). Objective-driven ensembles achieve prediction risk on par with massive black-boxes while dominating support recovery (F1 Score).}
+\centering
+\begin{tabular}[t]{lccccc}
+\toprule
+Method & Scaled MSPE & F1 Score & Active Feats & Recall & Precision\\
+\midrule
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{Single Sparse Models}}\\
+\hspace{1em}Elastic Net & 1.735 & 0.154 & 19.2 & 0.096 & 0.559\\
+\hspace{1em}Fast BSS & 1.741 & 0.217 & 38.6 & 0.176 & 0.601\\
+\hspace{1em}Lasso & 1.785 & 0.122 & 15.6 & 0.075 & 0.555\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{Objective-Driven Ensembles}}\\
+\hspace{1em}SplitReg (G=5) & 1.613 & 0.421 & 232.4 & 0.679 & 0.351\\
+\hspace{1em}Fast MSS (G=5) & 1.658 & 0.478 & 75.6 & 0.432 & 0.593\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{Black-Box Ensembles}}\\
+\hspace{1em}Random GLM (G=100) & 1.620 & 0.336 & 492.2 & 0.996 & 0.202\\
+\hspace{1em}Random Forest (G=500) & 1.748 & 0.333 & 500.0 & 1.000 & 0.200\\
+\hspace{1em}Random Forest (G=5) & 2.148 & 0.192 & 69.2 & 0.163 & 0.235\\
+\hspace{1em}XGBoost & 2.219 & 0.302 & 187.7 & 0.434 & 0.231\\
+\hspace{1em}Random GLM (G=5) & 2.775 & 0.313 & 128.8 & 0.358 & 0.279\\
+\bottomrule
+\end{tabular}
+\end{table}
