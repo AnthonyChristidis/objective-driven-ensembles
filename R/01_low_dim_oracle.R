@@ -1,7 +1,7 @@
-# -------------------------------------------------------------------------
+# ----------------------------------------------
 # Objective-Driven Ensembles
-# Script 01: Low-Dimensional Oracle Simulation (Lines, Densities, & Table)
-# -------------------------------------------------------------------------
+# Script 01: Low-Dimensional Oracle Simulation 
+# ----------------------------------------------
 
 source("R/00_setup.R")
 
@@ -101,9 +101,12 @@ for (r in r_grid) {
   best_bss <- exp_mspe_bss[best_idx_bss]
   best_mss <- exp_mspe_mss[best_idx_mss]
   
-  # Save grid point
+  # Save grid point — full EPE distributions across all subsets/splits
   results_grid[[as.character(r)]] <- data.frame(
-    r = r, Oracle_BSS = best_bss, Oracle_MSS = best_mss
+    r      = r,
+    EPE    = c(exp_mspe_bss, exp_mspe_mss),
+    Method = c(rep("BSS Subsets", length(exp_mspe_bss)),
+               rep("MSS Splits",  length(exp_mspe_mss)))
   )
   
   # ___________________________________________
