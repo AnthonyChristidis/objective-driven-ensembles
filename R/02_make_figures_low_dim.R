@@ -56,6 +56,7 @@ if(file.exists("results/figure_1a_grid.rds")) {
     scale_fill_manual(values = c("BSS Subsets" = color_bss, "MSS Splits" = color_mss)) +
     scale_linetype_manual(values = c("BSS Subsets" = "dashed", "MSS Splits" = "solid")) +
     scale_shape_manual(values = c("BSS Subsets" = 16, "MSS Splits" = 21)) +
+    scale_x_continuous(breaks = seq(0.1, 0.9, by = 0.1)) +
     labs(title = NULL,
          x = "Empirical Spurious Correlation (r)",
          y = expression(paste("Scaled Expected Prediction Error (EPE / ", sigma^2, ")"))) +
