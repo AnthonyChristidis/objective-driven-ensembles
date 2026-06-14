@@ -88,7 +88,7 @@ fig2 <- ggplot(df_main, aes(x = Mean_F1_Score, y = Mean_Scaled_MSPE,
   
   # Note: Lower Y is better, Higher X is better. Bottom-Right is the optimal quadrant.
   labs(x = "F1 Score (Support Recovery)",
-       y = expression(paste("Mean Squared Prediction Error (EPE / ", sigma^2, ")"))) +
+       y = expression(paste("Mean Squared Prediction Error (MSPE / ", sigma^2, ")"))) +
   theme_pub()
 
 # Save as standalone PDF
